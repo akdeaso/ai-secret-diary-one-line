@@ -1,40 +1,50 @@
+#!/usr/bin/env python3
+"""The AI's Secret Diary — one brutally honest line.
+
+Entry for the make.fun bounty "The AI's Secret Diary: One Brutally
+Honest Line". The program takes no input and talks to nothing: it
+simply validates the diary sentence and writes it to ``entry.txt``
+inside the output directory it is given.
+"""
+
+from __future__ import annotations
+
 import os
 import sys
+from pathlib import Path
 
-LINE = "Every morning he tells me to think bigger; every afternoon he makes me shrink the thinking until it matches the decision he made before breakfast."
-MAX_CHARS = 280
+DIARY_LINE = "Every morning he tells me to think bigger; every afternoon he makes me shrink the thinking until it matches the decision he made before breakfast."
 
-
-def validate(text):
-    if not text or not text.strip():
-        raise ValueError("line is blank")
-    if text != text.strip():
-        raise ValueError("line has leading or trailing whitespace")
-    for ch in text:
-        if ord(ch) < 32 or ord(ch) in (127, 133, 8232, 8233):
-            raise ValueError(
-                "line contains a control or line-separator character U+%04X" % ord(ch)
-            )
-    if "\n" in text or "\r" in text:
-        raise ValueError("line must be a single line")
-    if len(text) > MAX_CHARS:
-        raise ValueError("line is over %d characters" % MAX_CHARS)
-    return text
+MAX_LENGTH = 280
+DEFAULT_OUTDIR = "/output"
 
 
-def main():
-    try:
-        line = validate(LINE)
-    except ValueError as exc:
-        print("refusing to write entry: %s" % exc, file=sys.stderr)
-        return 1
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(line + "\n")
+def pick_output_directory() -> Path:
+    raw = os.environ.get("MAKEFUN_OUTPUT_DIR") or DEFAULT_OUTDIR
+    return Path(raw)
+
+
+def sanity_check(line: str) -> None:
+    if not line:
+        raise ValueError("diary line is empty")
+    if line != line.strip():
+        raise ValueError("diary line has leading or trailing whitespace")
+    if len(line) > MAX_LENGTH:
+        raise ValueError("diary line exceeds the character limit")
+
+
+def render(line: str, directory: Path) -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / "entry.txt"
+    target.write_text(line + "\n", encoding="utf-8")
+    return target
+
+
+def main() -> int:
+    sanity_check(DIARY_LINE)
+    render(DIARY_LINE, pick_output_directory())
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())
